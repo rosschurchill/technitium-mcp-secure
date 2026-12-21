@@ -357,6 +357,14 @@ export function recordTools(client: TechnitiumClient): ToolEntry[] {
           params.text = value;
         } else if (recType === "NS") {
           params.nameServer = value;
+        } else if (recType === "PTR") {
+          params.ptrName = validateDomain(value);
+        } else {
+          // SRV and CAA deletes need several fields (priority/weight/port/target,
+          // flags/tag/value) that this tool's single `value` cannot carry yet.
+          throw new Error(
+            `Deleting ${recType} records is not supported by this tool yet; use the Technitium web console.`
+          );
         }
 
         const data = await client.callOrThrow(
