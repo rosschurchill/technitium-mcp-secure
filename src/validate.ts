@@ -45,7 +45,8 @@ export function validateIpOrHostname(value: string): string {
 }
 
 const VALID_RECORD_TYPES = new Set([
-  "A", "AAAA", "CNAME", "MX", "NS", "PTR", "SOA", "SRV", "TXT", "CAA", "ANY",
+  "A", "AAAA", "CNAME", "HTTPS", "SVCB", "MX", "NS", "PTR", "SOA", "SRV",
+  "TXT", "CAA", "DS", "DNSKEY", "TLSA", "SSHFP", "NAPTR", "APP", "FWD", "ANY",
 ]);
 
 export function validateRecordType(type: string): string {
@@ -96,4 +97,32 @@ export function validateStringLength(value: string, maxLength: number, fieldName
     throw new Error(`${fieldName} exceeds maximum length of ${maxLength}`);
   }
   return value;
+}
+
+export function validateIsoDate(value: string, fieldName: string): string {
+  if (!value || typeof value !== "string") {
+    throw new Error(`${fieldName} must be an ISO 8601 date string`);
+  }
+  const trimmed = value.trim();
+  if (trimmed.length > 40 || Number.isNaN(Date.parse(trimmed))) {
+    throw new Error(`Invalid ISO 8601 date for ${fieldName}`);
+  }
+  return new Date(trimmed).toISOString();
+}
+
+const LOG_FILENAME_RE = /^[a-zA-Z0-9._-]+$/;
+
+export function validateLogFileName(fileName: string): string {
+  if (!fileName || typeof fileName !== "string") {
+    throw new Error("Log fileName is required");
+  }
+  const trimmed = fileName.trim();
+  if (
+    trimmed.length > 100 ||
+    trimmed.includes("..") ||
+    !LOG_FILENAME_RE.test(trimmed)
+  ) {
+    throw new Error("Invalid log fileName format");
+  }
+  return trimmed;
 }

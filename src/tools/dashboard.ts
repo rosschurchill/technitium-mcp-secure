@@ -50,7 +50,7 @@ export function dashboardTools(client: TechnitiumClient): ToolEntry[] {
       definition: {
         name: "dns_health_check",
         description:
-          "Quick health check of the DNS server. Returns version, uptime, forwarder config, blocking status, and last hour failure rate.",
+          "Quick health check of the DNS server. Returns version, uptime, cluster status, cache utilization, zones/blocklist counts, forwarder config, blocking status, and last hour stats.",
         inputSchema: {
           type: "object",
           properties: {},
@@ -70,23 +70,58 @@ export function dashboardTools(client: TechnitiumClient): ToolEntry[] {
         const failures = s.totalServerFailure || 0;
         const failureRate =
           totalQueries > 0
-            ? ((failures / totalQueries) * 100).toFixed(1)
-            : "0.0";
+            ? ((failures / totalQueries) * 100).toFixed(2)
+            : "0.00";
+
+        const rawNodes = Array.isArray(settings.clusterNodes)
+          ? (settings.clusterNodes as Array<Record<string, unknown>>)
+          : [];
+        const clusterNodes = rawNodes.map((n) => ({
+          name: n.name,
+          type: n.type,
+          state: n.state,
+          version: n.version,
+          upSince: n.upSince,
+          ...(n.lastSeen ? { lastSeen: n.lastSeen } : {}),
+          ...(n.configLastSynced ? { configLastSynced: n.configLastSynced } : {}),
+        }));
+
+        const cachedEntries = s.cachedEntries || 0;
+        const cacheMax = Number(settings.cacheMaximumEntries) || 0;
+        const cacheUsagePct =
+          cacheMax > 0 ? `${((cachedEntries / cacheMax) * 100).toFixed(1)}%` : null;
 
         return JSON.stringify(
           {
             version: settings.version,
             uptimestamp: settings.uptimestamp,
             dnsServerDomain: settings.dnsServerDomain,
+            cluster: {
+              initialized: Boolean(settings.clusterInitialized),
+              domain: settings.clusterDomain ?? null,
+              nodes: clusterNodes,
+            },
             forwarders: settings.forwarders,
             forwarderProtocol: settings.forwarderProtocol,
+            dnssecValidation: settings.dnssecValidation,
             enableBlocking: settings.enableBlocking,
+            zones: s.zones || 0,
+            blockListZones: s.blockListZones || 0,
+            cache: {
+              entries: cachedEntries,
+              maximumEntries: cacheMax,
+              usage: cacheUsagePct,
+            },
             lastHour: {
               totalQueries,
+              noError: s.totalNoError || 0,
+              nxDomain: s.totalNxDomain || 0,
               serverFailures: failures,
+              refused: s.totalRefused || 0,
               failureRate: `${failureRate}%`,
               blocked: s.totalBlocked || 0,
               cached: s.totalCached || 0,
+              dropped: s.totalDropped || 0,
             },
           },
           null,
