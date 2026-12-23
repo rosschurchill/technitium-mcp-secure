@@ -8,6 +8,7 @@ import { blockingTools } from "./blocking.js";
 import { cacheTools } from "./cache.js";
 import { settingsTools } from "./settings.js";
 import { logTools } from "./logs.js";
+import { auditLogTools } from "./audit-logs.js";
 import { appTools } from "./apps.js";
 import { dnssecTools } from "./dnssec.js";
 
@@ -21,6 +22,7 @@ export function getAllTools(client: TechnitiumClient): ToolEntry[] {
     ...cacheTools(client),
     ...settingsTools(client),
     ...logTools(client),
+    ...auditLogTools(client),
     ...appTools(client),
     ...dnssecTools(client),
   ];
