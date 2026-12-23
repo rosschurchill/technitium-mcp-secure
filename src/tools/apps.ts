@@ -128,6 +128,14 @@ export function appTools(client: TechnitiumClient): ToolEntry[] {
       handler: async (args) => {
         const name = validateStringLength(args.name as string, 200, "App name");
         const data = await client.callOrThrow("/api/apps/config/get", { name });
+        if (typeof data.config === "string") {
+          try {
+            const parsedConfig = JSON.parse(data.config);
+            return JSON.stringify({ ...data, config: parsedConfig }, null, 2);
+          } catch {
+            // Non-JSON app config string: return as-is (still sanitized by sanitizeString)
+          }
+        }
         return JSON.stringify(data, null, 2);
       },
     },
