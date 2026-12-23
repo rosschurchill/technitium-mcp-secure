@@ -23,7 +23,11 @@ export function sanitizeError(message: string): string {
 const SENSITIVE_KEYS = new Set([
   "password",
   "pass",
+  "pwd",
   "secret",
+  "sharedSecret",
+  "sharedsecret",
+  "shared_secret",
   "token",
   "apiKey",
   "apikey",
@@ -34,6 +38,7 @@ const SENSITIVE_KEYS = new Set([
   "connectionString",
   "connectionstring",
   "connection_string",
+  "certificatePassword",
   "tlsCertificatePassword",
   "dnsTlsCertificatePassword",
   "webServiceTlsCertificatePassword",
@@ -47,7 +52,7 @@ export function sanitizeResponse(data: unknown): unknown {
   if (typeof data === "object") {
     const result: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
-      if (SENSITIVE_KEYS.has(key)) {
+      if (SENSITIVE_KEYS.has(key) || SENSITIVE_KEYS.has(key.toLowerCase())) {
         result[key] = "[REDACTED]";
       } else if (key === "stackTrace") {
         continue; // Strip stack traces entirely
@@ -61,8 +66,11 @@ export function sanitizeResponse(data: unknown): unknown {
 }
 
 function sanitizeString(value: string): string {
-  // Redact long hex strings that look like tokens
-  return value.replace(/\b[0-9a-f]{32,}\b/gi, "[REDACTED_TOKEN]");
+  return value
+    // Redact long hex strings that look like tokens
+    .replace(/\b[0-9a-f]{32,}\b/gi, "[REDACTED_TOKEN]")
+    // Redact inline connection-string passwords (e.g., Password=...; or Pwd=...;)
+    .replace(/(\b(?:Password|Pwd)\s*=\s*)[^;,\s"']+/gi, "$1[REDACTED]");
 }
 
 export function maskUrl(url: string): string {

@@ -57,6 +57,17 @@ async function main(): Promise<void> {
       };
     }
 
+    // Belt-and-braces readonly enforcement
+    if (config.readonly && !tool.readonly) {
+      audit.logSecurity("readonly_blocked", `Blocked write tool ${name} in readonly mode`);
+      return {
+        content: [
+          { type: "text" as const, text: JSON.stringify({ error: `Tool ${name} is disabled in read-only mode` }) },
+        ],
+        isError: true,
+      };
+    }
+
     // Rate limit check
     const rateCheck = rateLimiter.check(name);
     if (!rateCheck.allowed) {
@@ -135,6 +146,7 @@ async function main(): Promise<void> {
 
   process.on("SIGINT", () => shutdown("SIGINT"));
   process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.stdin.on("end", () => shutdown("STDIN_EOF"));
 
   const transport = new StdioServerTransport();
   audit.logStartup(VERSION, maskUrl(config.url));

@@ -10,6 +10,7 @@
     "build": "tsc",
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js",
+    "test": "node --test dist/security.test.js",
     "audit": "npm audit"
   },
   "engines": {
